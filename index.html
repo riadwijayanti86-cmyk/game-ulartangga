@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ular Tangga Aljabar Pro - Multi Kelompok</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #27ae60;
+            --danger: #e74c3c;
+            --warning: #f1c40f;
+            --dark: #212529;
+            --bg: #dfe6e9;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        h1 { color: var(--primary); margin-bottom: 10px; text-shadow: 1px 1px 0px white; }
+
+        #main-layout {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 1200px;
+        }
+
+        /* Papan Permainan */
+        #board {
+            display: grid;
+            grid-template-columns: repeat(10, 60px);
+            grid-template-rows: repeat(5, 60px);
+            gap: 3px;
+            background-color: #636e72;
+            padding: 8px;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .cell {
+            width: 60px;
+            height: 60px;
+            background-color: white;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            border-radius: 2px;
+        }
+
+        .cell-num {
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            font-size: 10px;
+            color: #95a5a6;
+            font-weight: bold;
+        }
+
+        .challenge-cell { background-color: #ffeaa7 !important; border: 2px solid var(--warning); }
+        .finish-cell { background-color: #fab1a0 !important; font-weight: bold; }
+
+        /* Pion */
+        .pawn {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 2px solid white;
+            margin: 1px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+
+        /* Panel Kontrol */
+        #sidebar {
+            width: 320px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        .turn-indicator {
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            color: white;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .dice-area {
+            font-size: 3rem;
+            text-align: center;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin: 10px 0;
+            padding: 10px;
+            border: 2px dashed #ddd;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            margin-bottom: 5px;
+        }
+
+        .btn-roll { background: var(--secondary); color: white; font-size: 1rem; }
+        .btn-add { background: var(--primary); color: white; }
+        .btn-submit { background: var(--primary); color: white; margin-top: 15px; }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+
+        /* Modal */
+        #modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        #modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 450px;
+            text-align: center;
+        }
+
+        #question-display {
+            font-size: 1.4rem;
+            color: var(--dark);
+            margin: 20px 0;
+            font-weight: 600;
+        }
+
+        .input-ans {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.2rem;
+            text-align: center;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🐍 Ular Tangga Aljabar 🪜</h1>
+
+    <div id="main-layout">
+        <div id="board"></div>
+
+        <div id="sidebar">
+            <div class="panel">
+                <div id="active-turn" class="turn-indicator" style="background: #e74c3c;">
+                    GILIRAN: KELOMPOK 1
+                </div>
+                <div class="dice-area" id="dice-view">🎲</div>
+                <button id="roll-btn" class="btn btn-roll" onclick="handleRoll()">KOCOK DADU</button>
+            </div>
+
+            <div class="panel">
+                <h3 style="margin-top: 0;">Pengaturan Game</h3>
+                <button id="add-btn" class="btn btn-add" onclick="addNewPlayer()">➕ TAMBAH KELOMPOK</button>
+                <p id="player-count" style="font-size: 0.8rem; color: #666;">Jumlah Kelompok: 2</p>
+                <button class="btn" style="background: #95a5a6; color: white;" onclick="location.reload()">RESET GAME</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal">
+        <div id="modal-content">
+            <h2 style="color: var(--warning); margin: 0;">TANTANGAN KELOMPOK!</h2>
+            <div id="question-display">Soal Aljabar...</div>
+            <input type="text" id="answer-input" class="input-ans" placeholder="Jawaban Anda">
+            <button class="btn btn-submit" onclick="validateAnswer()">KIRIM JAWABAN</button>
+        </div>
+    </div>
+
+    <script>
+        const boardSize = 50;
+        const boardEl = document.getElementById('board');
+        const colors = ['#e74c3c', '#3498db', '#f1c40f', '#9b59b6', '#e67e22', '#2ecc71'];
+        
+        let players = [
+            { id: 1, pos: 1, color: colors[0], name: "KELOMPOK 1" },
+            { id: 2, pos: 1, color: colors[1], name: "KELOMPOK 2" }
+        ];
+        
+        let currentPlayerIdx = 0;
+        let isGameRunning = false;
+
+        const algebraQuestions = [
+            { q: "Sederhanakan: 4a + 2a - a", a: "5a" },
+            { q: "Hasil dari 2(x + 5)", a: "2x + 10" },
+            { q: "Jika y = 3, nilai dari 4y - 2 adalah...", a: "10" },
+            { q: "Sederhanakan: 7x - 3x + 5", a: "4x + 5" },
+            { q: "Koefisien x pada 5x - 8 adalah...", a: "5" },
+            { q: "Hasil dari (3a + 2) + (a - 1)", a: "4a + 1" },
+            { q: "Sederhanakan: 15p / 3", a: "5p" },
+            { q: "Konstanta dari x^2 + 2x - 7 adalah...", a: "-7" }
+        ];
+
+        // 1. Inisialisasi Papan
+        function buildBoard() {
+            boardEl.innerHTML = '';
+            // Logika zig-zag 5 baris, 10 kolom
+            for (let r = 4; r >= 0; r--) {
+                for (let c = 0; c < 10; c++) {
+                    let num;
+                    if (r % 2 === 0) {
+                        num = (r * 10) + (c + 1);
+                    } else {
+                        num = (r * 10) + (10 - c);
+                    }
+                    
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.id = `c-${num}`;
+                    if (num % 7 === 0) cell.classList.add('challenge-cell');
+                    if (num === 50) {
+                        cell.classList.add('finish-cell');
+                        cell.innerHTML = '<span style="font-size:10px">FINISH</span>';
+                    }
+                    
+                    cell.innerHTML += `<span class="cell-num">${num}</span><div class="pawn-box" id="pb-${num}"></div>`;
+                    boardEl.appendChild(cell);
+                }
+            }
+            drawPawns();
+        }
+
+        // 2. Gambar Pion
+        function drawPawns() {
+            document.querySelectorAll('.pawn-box').forEach(b => b.innerHTML = '');
+            players.forEach(p => {
+                const box = document.getElementById(`pb-${p.pos}`);
+                const pDiv = document.createElement('div');
+                pDiv.className = 'pawn';
+                pDiv.style.backgroundColor = p.color;
+                box.appendChild(pDiv);
+            });
+        }
+
+        // 3. Tambah Kelompok Baru
+        function addNewPlayer() {
+            if (players.length >= 6) {
+                alert("Maksimal 6 kelompok!");
+                return;
+            }
+            if (isGameRunning) {
+                alert("Tidak bisa menambah kelompok saat permainan sudah dimulai!");
+                return;
+            }
+            
+            const newId = players.length + 1;
+            players.push({
+                id: newId,
+                pos: 1,
+                color: colors[players.length],
+                name: `KELOMPOK ${newId}`
+            });
+            
+            document.getElementById('player-count').innerText = `Jumlah Kelompok: ${players.length}`;
+            drawPawns();
+        }
+
+        // 4. Logika Dadu
+        function handleRoll() {
+            isGameRunning = true;
+            document.getElementById('add-btn').disabled = true;
+            const btn = document.getElementById('roll-btn');
+            btn.disabled = true;
+
+            let steps = Math.floor(Math.random() * 6) + 1;
+            let counter = 0;
+            let diceAnim = setInterval(() => {
+                document.getElementById('dice-view').innerText = ['⚀','⚁','⚂','⚃','⚄','⚅'][Math.floor(Math.random()*6)];
+                counter++;
+                if(counter > 8) {
+                    clearInterval(diceAnim);
+                    document.getElementById('dice-view').innerText = `🎲 ${steps}`;
+                    executeMove(steps);
+                }
+            }, 60);
+        }
+
+        function executeMove(steps) {
+            let p = players[currentPlayerIdx];
+            p.pos += steps;
+
+            if (p.pos >= boardSize) {
+                p.pos = boardSize;
+                drawPawns();
+                alert(`SELAMAT! ${p.name} MENANG!`);
+                location.reload();
+                return;
+            }
+
+            drawPawns();
+
+            // Cek Tantangan (Kotak kelipatan 7)
+            if (p.pos % 7 === 0) {
+                setTimeout(triggerChallenge, 400);
+            } else {
+                setTimeout(nextTurn, 600);
+            }
+        }
+
+        // 5. Sistem Soal
+        let activeQ;
+        function triggerChallenge() {
+            const modal = document.getElementById('modal');
+            activeQ = algebraQuestions[Math.floor(Math.random() * algebraQuestions.length)];
+            document.getElementById('question-display').innerText = activeQ.q;
+            document.getElementById('answer-input').value = '';
+            modal.style.display = 'flex';
+        }
+
+        function validateAnswer() {
+            const userInp = document.getElementById('answer-input').value.trim().toLowerCase().replace(/\s/g, '');
+            const correctInp = activeQ.a.toLowerCase().replace(/\s/g, '');
+
+            if (userInp === correctInp) {
+                alert("BENAR! Posisi aman.");
+            } else {
+                alert(`SALAH! Jawaban: ${activeQ.a}. Mundur 3 langkah.`);
+                players[currentPlayerIdx].pos = Math.max(1, players[currentPlayerIdx].pos - 3);
+                drawPawns();
+            }
+            
+            document.getElementById('modal').style.display = 'none';
+            nextTurn();
+        }
+
+        function nextTurn() {
+            currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
+            const p = players[currentPlayerIdx];
+            const indicator = document.getElementById('active-turn');
+            indicator.innerText = `GILIRAN: ${p.name}`;
+            indicator.style.backgroundColor = p.color;
+            document.getElementById('roll-btn').disabled = false;
+        }
+
+        buildBoard();
+    </script>
+</body>
+</html>
